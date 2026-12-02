@@ -22,6 +22,11 @@ async page => {
   await page.reload();
   await page.setViewportSize({width:390,height:844});
 
+  await page.getByText('Zarządzaj planami',{exact:true}).click();
+  await button('Nowy plan').click();
+  await page.getByLabel('Nazwa planu').fill('Testowy plan');
+  await page.keyboard.press('Escape');
+  assert(!(await page.getByRole('dialog').isVisible()), 'Plan dialog did not close');
   await button('Rozpocznij trening').click();
   const firstWeight = page.locator('[data-initial-weight]').first();
   await firstWeight.fill('-1');
@@ -29,7 +34,7 @@ async page => {
   assert(await page.getByRole('dialog').isVisible(), 'Negative starting weight started workout');
   await firstWeight.fill('40.5');
   await button('Rozpocznij').click();
-  const preset = page.getByLabel('Czas przerwy');
+  const preset = page.getByLabel('Czas przerwy', {exact:true});
   await preset.selectOption('120');
   assert(await timer() === '02:00', '120-second preset did not apply');
   await preset.selectOption('60');
@@ -42,17 +47,17 @@ async page => {
   await page.getByRole('dialog').getByRole('button',{name:'Ustaw czas'}).click();
   assert(await timer() === '01:15', 'Custom duration did not apply');
 
-  await button('Start').click();
+  await button('Uruchom stoper').click();
   await page.clock.runFor(2500);
   assert(await timer() === '01:13', 'Timer did not count down');
-  await button('Pauza').click();
+  await button('Wstrzymaj odliczanie').click();
   const paused = await timer();
   await page.clock.runFor(3000);
   assert(await timer() === paused, 'Paused timer continued running');
-  await button('Wznów').click();
+  await button('Wznów odliczanie').click();
   await page.clock.runFor(1500);
   assert(await timer() !== paused, 'Timer did not resume');
-  await button('Resetuj').click();
+  await button('Resetuj stoper').click();
   assert(await timer() === '01:15', 'Reset ignored the configured duration');
 
   const weight = page.locator('#set-weight');
@@ -78,9 +83,9 @@ async page => {
   await page.clock.runFor(2000);
   await page.reload();
   await button('Wróć do treningu').click();
-  assert(await timer() === '01:13' && await button('Pauza').isVisible(), 'Running timer did not survive reload');
+  assert(await timer() === '01:13' && await button('Wstrzymaj odliczanie').isVisible(), 'Running timer did not survive reload');
   await page.clock.fastForward(74000);
-  assert(await timer() === '00:00' && await button('Start').isVisible(), 'Timer did not expire');
+  assert(await timer() === '00:00' && await button('Uruchom stoper').isVisible(), 'Timer did not expire');
   await button('Cofnij ostatnią serię').click();
   await button('Zakończ i zapisz trening ↗').click();
   assert(!(await page.getByRole('dialog').isVisible()), 'Empty workout accepted');
@@ -91,6 +96,7 @@ async page => {
   assert((await data()).sessions.length === 1, 'Workout missing from history');
 
   await button('Trening').click();
+  await page.getByText('Kopia danych',{exact:true}).click();
   const downloadPromise = page.waitForEvent('download');
   await button('Pobierz kopię').click();
   const download = await downloadPromise;

@@ -170,3 +170,81 @@ html { scroll-padding-bottom: 90px; }
 .workout-heading h1 { font-size: clamp(26px, 7vw, 40px); }
 .workout-heading p { margin-block: 6px 0; }
 .rest-panel .big-timer { margin-block: 4px 8px; }
+
+/* Shared layout rhythm for the main application screens */
+:root { --section-gap: 16px; --card-inset: 20px; }
+.app-shell { max-width: 76rem; }
+#app { width: 100%; max-width: 63rem; margin-inline: auto; }
+.screen { gap: var(--section-gap); }
+.status-header { position: relative; }
+.page-heading h1 { font-size: clamp(29px, 6vw, 42px); }
+.section-title { margin: 0; color: var(--text); font-size: 19px; line-height: 1.25; letter-spacing: -.025em; }
+.home-grid, .home-activity, .calendar-layout, .calendar-history { display: grid; align-content: start; gap: var(--section-gap); min-width: 0; }
+.home-grid > *, .calendar-layout > * { min-width: 0; }
+.picker-panel, .recent-panel, .backup-panel, .calendar-panel { padding: clamp(16px, 4vw, var(--card-inset)); }
+.picker-panel .section-title { margin-bottom: 12px; }
+.plans-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.plans-switch .plan-pill { display: grid; gap: 4px; min-height: 64px; padding: 10px 12px; text-align: left; border: 1px solid var(--line); border-radius: 12px; background: var(--panel2); color: var(--text); overflow-wrap: anywhere; }
+.plans-switch .plan-pill strong { font-size: 14px; }
+.plans-switch .plan-pill small { color: var(--muted); line-height: 1.25; }
+.plans-switch .plan-pill.chosen { background: #232b1b; border-color: var(--accent); color: var(--accent); }
+.plans-switch .plan-pill.chosen small { color: #d3ddc2; }
+.selected-plan { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.selected-plan strong { display: block; font-size: 21px; overflow-wrap: anywhere; }
+.selected-plan p { margin: 4px 0 0; color: var(--muted); line-height: 1.45; overflow-wrap: anywhere; }
+.selected-plan .start-main { margin: 14px 0 12px; }
+.plan-management, .plan-preview { border-top: 1px solid var(--line); }
+.plan-management summary, .plan-preview summary, .library-entry { display: flex; align-items: center; gap: 8px; min-height: var(--target); color: var(--text); cursor: pointer; font-size: 13px; font-weight: 650; }
+.plan-management summary::before, .plan-preview summary::before { content: ''; width: 6px; height: 6px; border-right: 1px solid currentColor; border-bottom: 1px solid currentColor; transform: rotate(-45deg); }
+.plan-management[open] summary::before, .plan-preview[open] summary::before { transform: rotate(45deg); }
+.plan-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding-bottom: 8px; }
+.library-entry { width: 100%; justify-content: space-between; border-top: 1px solid var(--line); text-align: left; }
+.metrics { gap: 8px; }
+.metric { min-width: 0; }
+.metric > span { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.metric strong { line-height: 1.1; }
+.recent-panel .panel-head { gap: 8px; }
+.recent-panel .panel-head button { text-align: right; }
+.backup-panel { width: 100%; }
+.calendar-panel .calendar-head h3 { margin: 0; font-size: clamp(15px, 4vw, 20px); }
+.calendar-legend { color: var(--muted); }
+.calendar-panel .day { min-width: 0; min-height: 36px; }
+.progress-select { min-height: var(--target); }
+.rest-panel { display: grid; gap: 12px; }
+.rest-panel .big-timer {
+  position: relative; display: grid; place-items: center; justify-self: center;
+  width: 120px; aspect-ratio: 1; margin: 0; isolation: isolate;
+  border-radius: 50%; background: conic-gradient(var(--accent) var(--timer-progress, 100%), var(--line) 0);
+  font-size: 32px; color: var(--text);
+}
+.rest-panel .big-timer::before { content: ''; position: absolute; z-index: -1; inset: 5px; border-radius: inherit; background: var(--panel2); }
+.rest-panel .button-pair { margin: 0; }
+
+@media (min-width: 800px) {
+  :root { --section-gap: 20px; --card-inset: 24px; }
+  .app-shell { padding-block: 20px 56px; padding-inline: 24px; }
+  .status-header { display: grid; grid-template-columns: 1fr auto 1fr; gap: 16px; padding: 10px 16px; margin-bottom: 30px; background: var(--panel2); border: 1px solid var(--line); border-radius: 14px; }
+  #top-date { justify-self: end; }
+  #mobile-nav { position: static; transform: none; width: auto; margin: 0; padding: 4px; grid-template-columns: repeat(3, minmax(105px, 1fr)); border: 0; border-radius: 12px; background: var(--panel); box-shadow: none; backdrop-filter: none; }
+  #mobile-nav .nav-btn { flex-direction: row; justify-content: center; gap: 7px; padding: 6px 10px; font-size: 13px; border-radius: 9px; box-shadow: none; }
+  #mobile-nav .nav-btn svg { width: 17px; height: 17px; }
+  #mobile-nav .nav-btn.active { color: var(--accent-ink); background: var(--accent); }
+  .home-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; }
+  .calendar-layout { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; }
+  .calendar-panel .day { min-height: 44px; }
+  .rest-panel { grid-template-columns: 128px minmax(0, 1fr); align-items: center; }
+  .rest-panel .panel-head { grid-column: 2; grid-row: 1; align-self: end; }
+  .rest-panel .big-timer { grid-column: 1; grid-row: 1 / span 2; }
+  .rest-panel .button-pair { grid-column: 2; grid-row: 2; align-self: start; }
+}
+.backup-panel summary { cursor: pointer; color: var(--text); font-size: 15px; font-weight: 650; }
+.backup-panel:not([open]) { padding-block: 14px; }
+.plans-switch .plan-pill small, .history-line small { font-size: 12px; }
+.workout-heading { padding-top: 8px; padding-bottom: 12px; }
+.rest-panel .button-pair button { line-height: 1.3; }
+@media (min-width: 360px) and (max-width: 799px) {
+  .rest-panel { grid-template-columns: 88px minmax(0, 1fr); align-items: center; }
+  .rest-panel .big-timer { grid-column: 1; grid-row: 1 / span 2; width: 88px; font-size: 23px; }
+  .rest-panel .panel-head { grid-column: 2; grid-row: 1; }
+  .rest-panel .button-pair { grid-column: 2; grid-row: 2; }
+}
