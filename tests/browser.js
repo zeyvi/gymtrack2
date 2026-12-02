@@ -133,6 +133,34 @@ async page => {
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} overflow at ${width}px`);
     }
   }
+  // Check both the 30-day boundary and the comparison with the preceding period.
+  await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('gymtracker-iphone14plus'));
+    saved.sessions = [[0,100],[1,50],[8,200],[30,175]].map(([days,weight], index) => {
+      const day = new Date();
+      day.setHours(12, 0, 0, 0);
+      day.setDate(day.getDate() - days);
+      const date = day.toISOString();
+      return {id:'analytics-'+index, plan:'upper-a', date, duration:15,
+        sets:[{exercise:'bench', weight, reps:1, rir:2, date}]};
+    });
+    localStorage.setItem('gymtracker-iphone14plus', JSON.stringify(saved));
+  });
+  await page.reload();
+  await page.setViewportSize({width:390,height:844});
+  assert(await page.locator('.consistency-grid .has-session').count() === 3, '30-day activity marked the wrong days');
+  await button('Progres').click();
+  assert(await page.locator('[data-activity-metric="volume"] strong').textContent() === '350 kg', 'Incorrect 30-day volume');
+  assert((await page.locator('.analytics-comparison').textContent()).includes('+100%'), 'Incorrect previous-period comparison');
+  await button('7 dni').click();
+  assert(await page.locator('[data-activity-metric="volume"] strong').textContent() === '150 kg', 'Incorrect 7-day volume');
+  await page.locator('[data-activity-metric="sessions"]').click();
+  const daySlider = page.getByLabel('Przejrzyj dni');
+  await daySlider.focus();
+  await daySlider.press('Home');
+  assert((await daySlider.getAttribute('aria-valuetext')).endsWith(' · 0'), 'Empty day is not readable');
+  await daySlider.press('End');
+  assert((await daySlider.getAttribute('aria-valuetext')).endsWith(' · 1'), 'Active day is not readable');
   assert(errors.length === 0, errors.join('\n'));
   console.log('Passed: timer, half-kilo controls, weight validation, workout, backup, catalogue, responsive layout');
 }
