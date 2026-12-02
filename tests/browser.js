@@ -1,0 +1,132 @@
+// Run against a local GymTrack preview with playwright-cli run-code --filename tests/browser.js.
+async page => {
+  page.setDefaultTimeout(6000);
+  const assert = (condition, message) => { if (!condition) throw new Error(message); };
+  const button = name => page.getByRole('button', {name, exact:true});
+  const timer = () => page.locator('#timer-value').textContent();
+  const data = () => page.evaluate(() => JSON.parse(localStorage.getItem('gymtracker-iphone14plus')));
+  const upload = content => page.locator('#backup-file').setInputFiles({
+    name:'gymtrack-test.json', mimeType:'application/json', buffer:Buffer.from(content)
+  });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  // Isolate the exercise catalogue so the workflow can also be tested offline.
+  await page.route('https://raw.githubusercontent.com/yuhonas/free-exercise-db/**', route =>
+    route.request().resourceType() === 'fetch' ? route.fulfill({json:[{
+      id:'Test_Exercise', name:'Test Exercise', primaryMuscles:['chest'],
+      images:['Test_Exercise/0.jpg'], instructions:['Test instructions.']
+    }]}) : route.fulfill({status:204}));
+  await page.clock.install();
+  await page.reload();
+  await page.evaluate(() => localStorage.removeItem('gymtracker-iphone14plus'));
+  await page.reload();
+  await page.setViewportSize({width:390,height:844});
+
+  await button('Rozpocznij trening').click();
+  const firstWeight = page.locator('[data-initial-weight]').first();
+  await firstWeight.fill('-1');
+  await button('Rozpocznij').click();
+  assert(await page.getByRole('dialog').isVisible(), 'Negative starting weight started workout');
+  await firstWeight.fill('40.5');
+  await button('Rozpocznij').click();
+  const preset = page.getByLabel('Czas przerwy');
+  await preset.selectOption('120');
+  assert(await timer() === '02:00', '120-second preset did not apply');
+  await preset.selectOption('60');
+  assert(await timer() === '01:00', '60-second preset did not apply');
+  await preset.selectOption('custom');
+  await page.getByLabel(/Czas w sekundach/).fill('0');
+  await page.getByRole('dialog').getByRole('button',{name:'Ustaw czas'}).click();
+  assert(await page.getByRole('dialog').isVisible(), 'Invalid custom duration accepted');
+  await page.getByLabel(/Czas w sekundach/).fill('75');
+  await page.getByRole('dialog').getByRole('button',{name:'Ustaw czas'}).click();
+  assert(await timer() === '01:15', 'Custom duration did not apply');
+
+  await button('Start').click();
+  await page.clock.runFor(2500);
+  assert(await timer() === '01:13', 'Timer did not count down');
+  await button('Pauza').click();
+  const paused = await timer();
+  await page.clock.runFor(3000);
+  assert(await timer() === paused, 'Paused timer continued running');
+  await button('Wznów').click();
+  await page.clock.runFor(1500);
+  assert(await timer() !== paused, 'Timer did not resume');
+  await button('Resetuj').click();
+  assert(await timer() === '01:15', 'Reset ignored the configured duration');
+
+  const weight = page.locator('#set-weight');
+  assert(await weight.inputValue() === '40.5', 'Starting weight lost decimal');
+  await button('Dodaj 0,5 kg').click();
+  assert(await weight.inputValue() === '41', 'Half kilo addition failed');
+  await button('Odejmij 0,5 kg').click();
+  assert(await weight.inputValue() === '40.5', 'Half kilo subtraction failed');
+  await weight.fill('0');
+  await button('Odejmij 0,5 kg').click();
+  assert(await weight.inputValue() === '0', 'Subtraction made weight negative');
+  await weight.fill('-0.5');
+  await button('Zapisz serię').click();
+  assert((await data()).active.sets.length === 0, 'Negative series weight was accepted');
+  await weight.fill('40.5');
+  const reps = page.locator('#set-reps');
+  await reps.fill('0');
+  await button('Zapisz serię').click();
+  assert((await data()).active.sets.length === 0, 'Zero reps were accepted');
+  await reps.fill('8');
+  await button('Zapisz serię').click();
+  assert((await data()).active.sets[0].weight === 40.5, 'Series was lost or decimal was rounded');
+  await page.clock.runFor(2000);
+  await page.reload();
+  await button('Wróć do treningu').click();
+  assert(await timer() === '01:13' && await button('Pauza').isVisible(), 'Running timer did not survive reload');
+  await page.clock.fastForward(74000);
+  assert(await timer() === '00:00' && await button('Start').isVisible(), 'Timer did not expire');
+  await button('Cofnij ostatnią serię').click();
+  await button('Zakończ i zapisz trening ↗').click();
+  assert(!(await page.getByRole('dialog').isVisible()), 'Empty workout accepted');
+  await button('Zapisz serię').click();
+  await button('Zakończ i zapisz trening ↗').click();
+  await button('Zapisz trening').click();
+  await page.getByRole('heading', {name:'Kalendarz', exact:true}).waitFor();
+  assert((await data()).sessions.length === 1, 'Workout missing from history');
+
+  await button('Trening').click();
+  const downloadPromise = page.waitForEvent('download');
+  await button('Pobierz kopię').click();
+  const download = await downloadPromise;
+  assert(/^gymtrack-kopia-.*\.json$/.test(download.suggestedFilename()), 'Wrong export filename');
+  const copy = await download.path();
+  await upload('{');
+  await page.locator('#backup-error').filter({hasText:/nieprawidłowy JSON/}).waitFor();
+  await upload(JSON.stringify({format:'gymtrack',version:9,data:{}}));
+  await page.locator('#backup-error').filter({hasText:/plik kopii GymTrack/}).waitFor();
+  await upload(JSON.stringify({format:'gymtrack',version:1,data:{sessions:[null]}}));
+  await page.locator('#backup-error').filter({hasText:/nieprawidłowe dane/}).waitFor();
+  assert((await data()).sessions.length === 1, 'Failed import overwrote history');
+
+  await page.locator('#backup-file').setInputFiles(copy);
+  await page.getByRole('heading',{name:'Wczytać kopię danych?'}).waitFor();
+  await page.keyboard.press('Escape');
+  assert((await data()).sessions.length === 1, 'Cancelling import changed data');
+  await page.evaluate(() => localStorage.removeItem('gymtracker-iphone14plus'));
+  await page.reload();
+  await page.locator('#backup-file').setInputFiles(copy);
+  await button('Wczytaj i zastąp').click();
+  await page.getByRole('heading',{name:'Wybierz trening'}).waitFor();
+  const restored = await data();
+  assert(restored.sessions[0].sets[0].weight === 40.5 && restored.prefs.rest === 75, 'Downloaded backup did not restore data');
+
+  await button('Biblioteka ćwiczeń').click();
+  await page.getByRole('button',{name:/Test Exercise/}).waitFor();
+  await page.getByLabel('Szukaj ćwiczenia').fill('bez wyników');
+  await page.getByText('Brak wyników',{exact:true}).waitFor();
+  for (const width of [320,390,1440]) {
+    await page.setViewportSize({width,height:844});
+    for (const name of ['Trening','Kalendarz','Progres']) {
+      await button(name).click();
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} overflow at ${width}px`);
+    }
+  }
+  assert(errors.length === 0, errors.join('\n'));
+  console.log('Passed: timer, half-kilo controls, weight validation, workout, backup, catalogue, responsive layout');
+}
