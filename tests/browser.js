@@ -78,8 +78,15 @@ async page => {
   await button('Zapisz serię').click();
   assert((await data()).active.sets.length === 0, 'Zero reps were accepted');
   await reps.fill('8');
-  await button('Zapisz serię').click();
+  const saveButton = button('Zapisz serię');
+  await saveButton.focus();
+  const top = await saveButton.evaluate(el => el.getBoundingClientRect().top + scrollY);
+  await page.keyboard.press('Enter');
   assert((await data()).active.sets[0].weight === 40.5, 'Series was lost or decimal was rounded');
+  await page.locator('#set-confirmation').filter({hasText:'Seria 1 zapisana'}).waitFor();
+  assert(await page.locator('#workout-set-log li').count() === 1, 'Saved series not appended');
+  assert(await reps.inputValue() === '8', 'Saving reset the next series input');
+  assert(await saveButton.evaluate((el, top) => el === document.activeElement && Math.abs(el.getBoundingClientRect().top + scrollY - top) < 1, top), 'Save changed focus or layout');
   await page.clock.runFor(2000);
   await page.reload();
   await button('Wróć do treningu').click();
@@ -161,6 +168,12 @@ async page => {
   assert((await daySlider.getAttribute('aria-valuetext')).endsWith(' · 0'), 'Empty day is not readable');
   await daySlider.press('End');
   assert((await daySlider.getAttribute('aria-valuetext')).endsWith(' · 1'), 'Active day is not readable');
+  await page.locator('.analytics-bars').click({position:{x:2,y:10}});
+  assert(await daySlider.inputValue() === '0', 'Tapping a plot day did not update the reading');
+  assert(await page.locator('.consistency-weekdays span').count() === 7, 'Missing weekday headings');
+  assert(await page.locator('.chart-heading strong').textContent() === '100 kg', 'Latest exercise weight is not chronological');
+  await button('Objętość ćwiczenia').click();
+  assert(await page.getByRole('img',{name:'Objętość ćwiczenia w kolejnych sesjach'}).isVisible(), 'Exercise volume chart unavailable');
   assert(errors.length === 0, errors.join('\n'));
   console.log('Passed: timer, half-kilo controls, weight validation, workout, backup, catalogue, responsive layout');
 }

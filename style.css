@@ -301,3 +301,35 @@ html { scroll-padding-bottom: 90px; }
 @media (prefers-reduced-motion: reduce) {
   .analytics-bars > span, .exercise-volume-track span { animation: none; }
 }
+
+.workout-screen { gap: 12px; }
+.workout-screen .workout-heading { margin: 0; padding-block: 0 4px; }
+.workout-screen .workout-progress { margin: 0; }
+.workout-editor .set-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-block: 10px 0; }
+.workout-editor .set-fields input { font-size: clamp(18px, 5vw, 26px); }
+.workout-previous { margin: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; color: var(--muted); font-size: 13px; }
+.workout-previous summary, .workout-rir summary { cursor: pointer; min-height: 36px; align-content: center; }
+.workout-previous strong { margin-left: 6px; color: var(--text); }
+.workout-previous ul { margin-block: 4px 8px; padding-left: 20px; }
+.workout-rir { margin: 4px 0; font-size: 13px; color: var(--muted); }
+.workout-rir input { width: 76px; min-height: 44px; margin-left: 8px; }
+.set-confirmation { min-height: 18px; margin: 7px 0 0; color: var(--text); font-size: 12px; }
+.workout-log ol { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.workout-log ol li { display: flex; justify-content: space-between; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); }
+.workout-log ol span, .workout-log > p { color: var(--muted); }
+.set-added { animation: set-confirmed .25s ease-out both; }
+@keyframes set-confirmed { from { opacity: .4; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+.workout-screen .rest-panel .big-timer { width: 76px; font-size: 21px; }
+.analytics-bars { cursor: pointer; }
+.analytics-reading { min-height: 1.4em; }
+.consistency-grid, .consistency-weekdays { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.consistency-weekdays { display: grid; gap: 4px; margin-bottom: 5px; color: var(--muted); font-size: 11px; text-align: center; }
+.consistency-grid li.consistency-blank { visibility: hidden; }
+.exercise-metric-switch { display: flex; margin-top: 10px; }
+.exercise-metric-switch button { flex: 1 1 0; }
+@media (min-width: 360px) {
+  .workout-screen .rest-panel { grid-template-columns: 76px minmax(0,1fr); gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .set-added { animation: none; }
+}
