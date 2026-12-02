@@ -22,6 +22,11 @@ async page => {
   await page.reload();
   await page.setViewportSize({width:390,height:844});
 
+  const firstModel = await page.locator('.today-feature canvas').elementHandle();
+  await page.getByRole('button',{name:/Lower A/}).click();
+  assert(await page.locator('#today-plan h2').textContent() === 'Lower A', 'Selecting a card did not update the featured plan');
+  assert(await firstModel.evaluate(el => el.isConnected), 'Plan switch replaced the live model');
+  await page.getByRole('button',{name:/Upper A/}).click();
   await page.getByText('Zarządzaj planami',{exact:true}).click();
   await button('Nowy plan').click();
   await page.getByLabel('Nazwa planu').fill('Testowy plan');
@@ -99,7 +104,7 @@ async page => {
   await button('Zapisz serię').click();
   await button('Zakończ i zapisz trening ↗').click();
   await button('Zapisz trening').click();
-  await page.getByRole('heading', {name:'Kalendarz', exact:true}).waitFor();
+  await page.getByRole('heading', {name:'Dziennik', exact:true}).waitFor();
   assert((await data()).sessions.length === 1, 'Workout missing from history');
   await page.getByRole('heading', {name:'Trening zapisany',exact:true}).waitFor();
   assert(await page.locator('.session-recap canvas').count() === 1, 'Saved workout is missing its model');
@@ -107,7 +112,7 @@ async page => {
   assert(await page.locator('[data-steel-model="dumbbell"]').count() === 1, 'Progress model missing');
 
 
-  await button('Trening').click();
+  await button('Dzisiaj').click();
   await page.getByText('Kopia danych',{exact:true}).click();
   const downloadPromise = page.waitForEvent('download');
   await button('Pobierz kopię').click();
@@ -130,17 +135,17 @@ async page => {
   await page.reload();
   await page.locator('#backup-file').setInputFiles(copy);
   await button('Wczytaj i zastąp').click();
-  await page.getByRole('heading',{name:'Wybierz trening'}).waitFor();
+  await page.getByRole('heading',{name:'Dzisiaj'}).waitFor();
   const restored = await data();
   assert(restored.sessions[0].sets[0].weight === 40.5 && restored.prefs.rest === 75, 'Downloaded backup did not restore data');
 
-  await button('Biblioteka ćwiczeń').click();
+  await button('Ćwiczenia').click();
   await page.getByRole('button',{name:/Test Exercise/}).waitFor();
   await page.getByLabel('Szukaj ćwiczenia').fill('bez wyników');
   await page.getByText('Brak wyników',{exact:true}).waitFor();
   for (const width of [320,390,1440]) {
     await page.setViewportSize({width,height:844});
-    for (const name of ['Trening','Kalendarz','Progres']) {
+    for (const name of ['Dzisiaj','Dziennik','Progres','Ćwiczenia']) {
       await button(name).click();
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} overflow at ${width}px`);
     }

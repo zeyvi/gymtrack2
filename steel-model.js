@@ -122,6 +122,12 @@
       visible.add(canvas);
       prepareModel(canvas);
       layouts.observe(canvas);
+      canvas.addEventListener('planchange', event => {
+        if (reduced.matches) return;
+        canvas.getAnimations().forEach(animation => animation.cancel());
+        canvas.animate([{rotate: event.detail * 8 + 'deg', scale:.94},{rotate:'0deg', scale:1}],
+          {duration:420,easing:'cubic-bezier(.16,.76,.25,1)'});
+      });
       if (reduced.matches || !canvas.closest('.screen-enter')) {
         draw(canvas,.72,-.36);
         continue;

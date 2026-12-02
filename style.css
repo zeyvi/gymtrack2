@@ -429,3 +429,131 @@ body { background: var(--bg); }
 .modal { background: linear-gradient(145deg,#222,#151515 60%); }
 .modal h2 { letter-spacing: -.035em; text-wrap: balance; }
 .modal input, .modal select { min-height: 44px; background: #101010; border-color: #444; }
+
+/* Training ledger: paper on browsing surfaces and graphite in the training controls. */
+:root {
+  color-scheme: light;
+  --bg: #f1efe9;
+  --panel: #f8f6f0;
+  --panel2: #e9e6de;
+  --panel-raised: #e0ddd4;
+  --text: #171715;
+  --muted: #58564e;
+  --ink-muted: #58564e;
+  --line: #c9c4b8;
+  --accent: #191917;
+  --accent-ink: #fffdfa;
+  --radius: 10px;
+}
+html, body { background: var(--bg); color: var(--text); }
+body { font-size: 15px; }
+.app-shell { max-width: 77rem; }
+.status-header { border: 0; border-bottom: 1px solid #252520; border-radius: 0; background: transparent; padding: 14px 0 12px; margin-bottom: 16px; }
+.brand { color: var(--text); font-style: normal; font-size: 23px; letter-spacing: -.055em; }
+#top-date { color: var(--muted); font-size: 13px; }
+.screen { gap: 18px; }
+.page-heading h1 { font-size: clamp(42px, 11vw, 66px); line-height: .96; letter-spacing: -.075em; }
+.tile, .metric, .modal { box-shadow: none; }
+.tile .panel-head, .panel-head small, .history-line small, .metric > span, .metric > small, .empty-text { color: var(--muted); }
+.section-title { color: var(--text); font-size: 21px; letter-spacing: -.045em; }
+.today-feature {
+  min-height: 205px;
+  padding: clamp(16px,4.2vw,28px);
+  border: 0; border-radius: 12px; background: radial-gradient(ellipse at 86% 38%,#44423f,#222 48%,#171717 70%);
+  color: #faf8f3;
+}
+.today-feature > div { width: min(68%,28rem); }
+.today-feature p { color: #dedad0; margin: 0 0 8px; font-size: 13px; }
+.today-feature h2 { font-size: clamp(31px,9vw,55px); line-height: .98; margin: 0 0 18px; letter-spacing: -.055em; overflow-wrap: anywhere; }
+.today-feature .start-main { width: fit-content; min-height: 44px; margin: 0; display: inline-flex; gap: 8px; align-items: center; padding: 0 12px; background: #f5f2e9; color: #191917; border-radius: 6px; }
+.today-feature .start-main:active { transform: scale(.965); }
+.today-feature canvas { width: clamp(190px,56vw,270px); right: -54px; }
+.picker-panel, .recent-panel { border: 0; border-top: 1px solid #252520; border-radius: 0; background: transparent; padding: 12px 0 0; }
+.picker-panel .section-title { margin-bottom: 10px; }
+.plans-switch { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px; margin-bottom: 12px; }
+.plans-switch .plan-pill { min-height: 69px; background: transparent; border-color: #8c887f; border-radius: 7px; padding: 7px; gap: 4px; align-content: center; }
+.plans-switch .plan-pill strong { font-size: 13px; }
+.plans-switch .plan-pill small { font-size: 10px; }
+.plans-switch .plan-pill.chosen { color: #fffdfa; background: #1b1b19; border-color: #1b1b19; }
+.plans-switch .plan-pill.chosen small { color: #e0ddd3; }
+.library-entry { display: none; }
+.recent-panel .panel-head { margin: 0 0 6px; }
+.history-line { border-color: var(--line); color: var(--text); }
+.history-line strong, .history-line > span { color: var(--text); }
+.text-button { color: var(--text); }
+.ghost-btn { background: transparent; color: var(--text); border-color: #8c887f; }
+.primary-btn, .finish-btn, .workout-editor .start-main { background: #191917; color: #fffdfa; box-shadow: none; }
+.primary-btn:active, .workout-editor .start-main:active { box-shadow: none; }
+.metric { background: transparent; border-color: var(--line); }
+.status-header .nav-btn { color: #57554d; }
+#mobile-nav .nav-btn.active { color: #fffdfa; background: #1b1b19; box-shadow: none; }
+.calendar-panel { background: transparent; border: 0; padding: 4px 0 10px; }
+.calendar-panel .day { background: transparent; color: var(--text); border-radius: 5px; }
+.calendar-panel .day.today:not(.active) { outline: 1px solid #8a857a; outline-offset: -2px; }
+.calendar-panel .day.done:not(.active) { background: #e7e4dc; color: #191917; }
+.calendar-panel .day.done:not(.active)::after { background: #333; }
+.calendar-panel .day.active, .round-arrow { background: #191917; color: #fffdfa; }
+.weekday { color: #504e47; }
+.calendar-history > .tile { border-top: 1px solid #252520; border-inline: 0; border-bottom: 0; border-radius: 0; background: transparent; padding-inline: 0; }
+.progress-hero { background: transparent; padding: 0; border: 0; min-height: 75px; border-radius: 0; }
+.progress-hero canvas { opacity: .8; }
+.analytics-panel { background: transparent; border: 0; border-top: 1px solid #252520; padding-inline: 0; border-radius: 0; }
+.analytics-metrics button { background: var(--panel); border-color: var(--line); }
+.analytics-metrics button[aria-pressed=true] { background: #dedad0; border-color: #777367; }
+.analytics-bars > span { background: #77746b; }
+.analytics-bars > span.is-active { background: #171715; }
+.consistency-grid li { background: #d9d5cb; }
+.consistency-grid li.has-session { background: #292925; }
+.exercise-volume-track span { background: #393833; }
+.chart-wrap { background: #222220; border-radius: 10px; padding: 10px; color: #ebe8dd; }
+.chart-wrap .chart-empty, .chart-wrap .muted { color: #ebe8dd; }
+.workout-screen .workout-heading h1 { font-size: clamp(30px,8vw,48px); }
+.workout-editor { background: #191917; color: #fffdfa; }
+.workout-editor .panel-head, .workout-editor .panel-head small, .workout-editor .workout-rir, .workout-editor label { color: #e0ddd3; }
+.workout-editor .start-main { background: #f5f2e9; color: #171715; }
+.workout-editor input { background: #2b2a28; color: #fffdfa; color-scheme: dark; }
+.workout-editor input:focus-visible { background: #33322f; }
+.workout-editor .weight-actions button { background: #2b2a28; color: #fffdfa; border-color: #65625a; }
+.workout-previous, .training-back, .training-switch { color: var(--text); }
+.workout-editor .set-confirmation { color: #fffdfa; }
+.workout-screen .rest-panel { background: #e7e3d8; }
+.workout-screen .rest-panel .big-timer { color: var(--text); }
+.rest-panel select, .progress-select, .library-search, .library-select, .modal input, .modal select { background: var(--panel); color: var(--text); border-color: #8c887f; }
+.session-recap { background: radial-gradient(ellipse at 18% 45%,#e0dcd2,#f8f6f0 75%); }
+.library-item { background: transparent; color: var(--text); border-color: var(--line); border-radius: 0; }
+.library-item small { color: var(--muted); }
+.library-item img { filter: grayscale(1); }
+.modal { background: var(--panel); color: var(--text); }
+.modal-layer:not(.hidden) .modal { animation: ledger-sheet-in .22s cubic-bezier(.16,.76,.25,1) both; }
+@keyframes ledger-sheet-in { from { opacity: .65; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+.app-launch { color: #f4f4f4; }
+.screen-enter { animation: ledger-screen-in .25s cubic-bezier(.16,.76,.25,1) both; }
+@keyframes ledger-screen-in { from { opacity: .42; transform: translateX(var(--screen-slide,0px)); } to { opacity: 1; transform: translateX(0); } }
+@media (max-width: 799px) {
+  #mobile-nav {
+    bottom: 0; width: 100%; padding: 7px 12px max(7px, env(safe-area-inset-bottom));
+    grid-template-columns: repeat(4,minmax(0,1fr)); gap: 4px;
+    background: rgb(241 239 233 / .96); border: 0; border-top: 1px solid var(--line); border-radius: 0;
+    box-shadow: 0 -7px 20px #0001;
+  }
+  #mobile-nav .nav-btn { min-height: 48px; border-radius: 7px; font-size: 11px; }
+}
+@media (min-width: 800px) {
+  #mobile-nav { grid-template-columns: repeat(4,minmax(95px,1fr)); background: #e5e1d7; }
+  .status-header { margin-bottom: 24px; }
+  .today-feature canvas { right: 12%; }
+  .plans-switch .plan-pill { padding-inline: 10px; }
+  .plans-switch .plan-pill strong { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .screen-enter, .modal-layer:not(.hidden) .modal { animation: none; }
+}
+.calendar-panel .calendar-head h3 { font-size: 19px; font-weight: 730; }
+.calendar-panel .calendar-grid { row-gap: 4px; }
+.calendar-panel .day { font-size: 14px; }
+.calendar-panel .weekday { font-size: 11px; }
+.library-search-label, .library-count, .library-item > span:last-child { color: var(--muted); }
+.library-search::placeholder { color: #777369; }
+.library-item img { background: #d6d2c7; }
+.library-item strong { font-size: 15px; }
+#backup-error, #restore-error { color: #8e2921; }
