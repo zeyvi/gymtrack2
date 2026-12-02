@@ -33,6 +33,25 @@
   }
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const loadedModels = new Map();
+  const requestedModels = new Set();
+  let glbRenderer;
+
+  function prepareModel(canvas){
+    const kind = canvas.dataset.steelModel === 'dumbbell' ? 'dumbbell' : 'plate';
+    if (requestedModels.has(kind)) return;
+    requestedModels.add(kind);
+    import('./steel-glb.js?v=glb-1').then(module => {
+      glbRenderer = module;
+      return module.loadModel(kind);
+    }).then(model => {
+      loadedModels.set(kind,model);
+      document.querySelectorAll('canvas[data-steel-model]').forEach(target => {
+        if (!target.closest('[hidden]')) draw(target,.72,-.36);
+      });
+    }).catch(() => { /* Keep the procedural model when loading or WebGL fails. */ });
+  }
+
   function draw(canvas, turn, tilt){
     const box = canvas.getBoundingClientRect();
     const dpr = Math.min(2,devicePixelRatio || 1);
@@ -44,6 +63,19 @@
     }
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+    const kind = canvas.dataset.steelModel === 'dumbbell' ? 'dumbbell' : 'plate';
+    const model = loadedModels.get(kind);
+    if (model) {
+      try {
+        if (glbRenderer.paintModel(canvas,model,turn,tilt,kind)) {
+          canvas.dataset.modelSource = 'glb';
+          return;
+        }
+      } catch {
+        loadedModels.delete(kind);
+      }
+    }
+    canvas.dataset.modelSource = 'procedural';
     ctx.clearRect(0,0,width,height);
     const isDumbbell = canvas.dataset.steelModel === 'dumbbell';
     if (isDumbbell) {
@@ -88,6 +120,7 @@
     }
     for(const canvas of canvases) if(!visible.has(canvas)){
       visible.add(canvas);
+      prepareModel(canvas);
       layouts.observe(canvas);
       if (reduced.matches || !canvas.closest('.screen-enter')) {
         draw(canvas,.72,-.36);
