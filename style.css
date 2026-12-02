@@ -333,3 +333,99 @@ html { scroll-padding-bottom: 90px; }
 @media (prefers-reduced-motion: reduce) {
   .set-added { animation: none; }
 }
+
+/* GymTrack steel edition */
+:root {
+  --bg: #0d0d0d;
+  --panel: #151515;
+  --panel2: #101010;
+  --panel-raised: #202020;
+  --line: #333;
+  --accent: #f2f2f2;
+  --text: #f4f4f4;
+  --muted: #b6b6b6;
+  --radius: 16px;
+}
+body { background: var(--bg); }
+.app-shell { border: 0; }
+.brand { font-size: 24px; font-style: italic; letter-spacing: -.06em; }
+#top-date { color: var(--muted); font-variant-numeric: tabular-nums; }
+.status-header { border-color: var(--line); }
+.training-hero {
+  position: relative; display: grid; align-items: center; min-height: 164px;
+  overflow: hidden; isolation: isolate; border: 1px solid var(--line);
+  padding: clamp(17px, 4vw, 32px); border-radius: 20px;
+  background: radial-gradient(ellipse at 87% 35%,#3a3a3a 0%,#1d1d1d 34%,#131313 62%,#111 100%);
+}
+.training-hero > div { z-index: 1; position: relative; width: min(64%, 32rem); }
+.training-hero h1, .page-heading h1 { margin: 0; font-size: clamp(32px, 9.1vw, 52px); font-weight: 780; line-height: .98; letter-spacing: -.065em; }
+.training-hero p { margin: 10px 0 0; color: var(--muted); line-height: 1.35; }
+.training-hero canvas { position: absolute; z-index: -1; right: -40px; top: 50%; width: clamp(181px, 56vw, 285px); aspect-ratio: 1; transform: translateY(-50%); pointer-events: none; }
+.tile, .metric, .modal { box-shadow: inset 0 1px rgb(255 255 255 / .04); }
+.plans-switch .plan-pill { background: linear-gradient(140deg,#222,#121212 70%); min-height: 66px; padding: 10px 12px; }
+.plans-switch .plan-pill.chosen { background: linear-gradient(145deg,#333,#202020); border-color: #b0b0b0; }
+.selected-plan .start-main, .workout-editor .start-main, .primary-btn {
+  background: linear-gradient(180deg,#fff,#e3e3e3); box-shadow: inset 0 1px #fff, 0 4px 14px #0005;
+  color: #141414; transition: transform .16s ease, box-shadow .16s ease;
+}
+.selected-plan .start-main:active, .workout-editor .start-main:active, .primary-btn:active { transform: scale(.985); box-shadow: inset 0 1px #fff; }
+.home-activity .metrics { margin: 0; }
+.picker-panel .selected-plan { margin-top: 12px; padding-top: 10px; }
+.workout-screen .workout-heading h1 { font-size: clamp(28px,7vw,46px); line-height: 1.04; }
+.workout-editor input, .progress-select, .library-search, .library-select {
+  background: #101010; border-color: #424242; color: var(--text);
+}
+.workout-editor input:focus-visible { background: #1c1c1c; }
+.workout-screen .rest-panel { background: linear-gradient(135deg,#242424,#151515 62%); }
+.workout-log ol li > span::before { content: '✓'; color: #ddd; margin-right: 7px; }
+.calendar-panel .day { border-radius: 9px; }
+.calendar-panel .day.done:not(.active) { position: relative; background: #202020; color: #f0f0f0; }
+.calendar-panel .day.done:not(.active)::after { content: ''; position: absolute; left: calc(50% - 2px); bottom: 4px; width: 4px; height: 4px; border-radius: 50%; background: #ededed; }
+.calendar-panel .day.active { color: #111; background: #eee; }
+.analytics-panel { background: linear-gradient(155deg,#1d1d1d,#141414 45%); }
+.analytics-bars > span { background: linear-gradient(90deg,#696969,#aaa 75%,#dadada); border-radius: 5px 5px 1px 1px; }
+.analytics-bars > span.is-active { background: #f6f6f6; }
+.library-item { border-color: var(--line); }
+.session-recap { display: grid; grid-template-columns: minmax(88px, .7fr) minmax(0, 1fr); align-items: center; gap: 12px; background: radial-gradient(ellipse at 15% 35%,#373737,#171717 68%); }
+.session-recap canvas { width: 100%; max-width: 188px; aspect-ratio: 1; justify-self: center; }
+.session-recap p { color: var(--muted); margin: 4px 0 10px; }
+.session-recap dl { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 0 0 10px; }
+.session-recap dt { color: var(--muted); font-size: 12px; }
+.session-recap dd { font-weight: 730; margin: 3px 0 0; }
+.motion { animation: none; }
+.screen-enter { animation: gym-screen-in .26s cubic-bezier(.16,.76,.25,1) both; }
+@keyframes gym-screen-in { from { opacity: .58; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+.app-launch[hidden] { display: none; }
+.app-launch {
+  position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 14px; touch-action: manipulation;
+  background: radial-gradient(ellipse at 50% 45%,#353535,#131313 44%,#0b0b0b 76%);
+  transition: opacity .22s ease, transform .22s ease;
+}
+.app-launch canvas { width: min(82vw,375px); aspect-ratio: 1; }
+.app-launch strong { font-style: italic; font-size: clamp(38px, 11vw, 66px); line-height: 1; letter-spacing: -.075em; }
+.launch-track { width: 108px; height: 3px; border-radius: 100px; background: #363636; overflow: hidden; margin-top: 10px; }
+.launch-track::before { display: block; content: ''; width: 100%; height: 100%; transform-origin: left; background: #ebebeb; animation: launch-progress .65s ease-out both; }
+@keyframes launch-progress { from { transform: scaleX(.05); } to { transform: scaleX(1); } }
+.app-launch.launch-out { opacity: 0; transform: scale(1.025); pointer-events: none; }
+@media (max-width: 799px) {
+  .status-header { padding-bottom: 16px; }
+  .screen { gap: 14px; }
+  #mobile-nav { background: rgb(14 14 14 / .96); border-radius: 16px; }
+  #mobile-nav .nav-btn { border-radius: 10px; }
+  #mobile-nav .nav-btn.active { color: #fff; background: #2c2c2c; box-shadow: inset 0 -2px #e4e4e4; }
+}
+@media (min-width: 800px) {
+  .training-hero { min-height: 195px; }
+  .training-hero canvas { right: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-launch { display: none; }
+  .screen-enter { animation: none; }
+}
+.progress-hero { position: relative; isolation: isolate; overflow: hidden; min-height: 88px; display: grid; align-items: center; padding: 14px 18px; border: 1px solid var(--line); border-radius: 16px; background: radial-gradient(ellipse at 87% 45%,#353535,#161616 55%); }
+.progress-hero h1 { z-index: 1; position: relative; }
+.progress-hero canvas { z-index: -1; position: absolute; right: 0; top: 50%; width: clamp(94px,30vw,150px); aspect-ratio: 1; transform: translateY(-50%); pointer-events: none; }
+.modal { background: linear-gradient(145deg,#222,#151515 60%); }
+.modal h2 { letter-spacing: -.035em; text-wrap: balance; }
+.modal input, .modal select { min-height: 44px; background: #101010; border-color: #444; }

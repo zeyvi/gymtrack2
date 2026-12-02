@@ -101,6 +101,11 @@ async page => {
   await button('Zapisz trening').click();
   await page.getByRole('heading', {name:'Kalendarz', exact:true}).waitFor();
   assert((await data()).sessions.length === 1, 'Workout missing from history');
+  await page.getByRole('heading', {name:'Trening zapisany',exact:true}).waitFor();
+  assert(await page.locator('.session-recap canvas').count() === 1, 'Saved workout is missing its model');
+  await button('Zobacz progres').click();
+  assert(await page.locator('[data-steel-model="dumbbell"]').count() === 1, 'Progress model missing');
+
 
   await button('Trening').click();
   await page.getByText('Kopia danych',{exact:true}).click();
