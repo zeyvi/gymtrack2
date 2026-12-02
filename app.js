@@ -159,10 +159,11 @@ function sessionRecap(){
   const session=completedWorkout;
   return `<section class="tile session-recap">
     <canvas data-steel-model width="1" height="1" aria-hidden="true"></canvas>
-    <div><h2 class="section-title">Trening zapisany</h2>
-      <p>${esc(session.planName)} · ${session.duration} min</p>
-      <dl><div><dt>Serie</dt><dd>${session.sets.length}</dd></div><div><dt>Objętość</dt><dd>${fmt(volumeOf([session]))} kg</dd></div></dl>
-      <button class="ghost-btn" data-nav="progress">Zobacz progres</button>
+    <div class="recap-content"><h2 class="section-title">Trening zapisany</h2>
+      <p>${esc(session.planName)}</p>
+      <dl class="recap-stats"><div class="recap-volume"><dt>Objętość</dt><dd>${fmt(volumeOf([session]))} <span>kg</span></dd></div>
+        <div><dt>Serie</dt><dd>${session.sets.length}</dd></div><div><dt>Czas</dt><dd>${session.duration} min</dd></div></dl>
+      <button class="ghost-btn" data-recap-progress>Zobacz progres</button>
     </div>
   </section>`;
 }
@@ -313,11 +314,11 @@ function activityPanel() {
       </button>`).join('')}
     </div>
     ${days.some(day => day.sessions) ? `<p class="analytics-comparison">${change === null ? 'Brak wartości w poprzednim okresie' : `<strong>${difference > 0 ? '+' : ''}${fmt(difference)}${activityMetrics[activityMetric].unit} (${change > 0 ? '+' : ''}${change}%)</strong> względem poprzednich ${activityRange} dni`}</p>
-    <div class="analytics-reading" id="activity-reading" aria-live="polite">${activityDayText(days[selected],activityMetric)}</div>
+    <div class="analytics-reading" id="activity-reading" tabindex="-1" aria-live="polite">${activityDayText(days[selected],activityMetric)}</div>
     <div class="analytics-plot">
       <div class="analytics-axis" aria-hidden="true"><span>${fmt(ceiling)}</span><span>${fmt(ceiling/2)}</span><span>0</span></div>
       <div class="analytics-bars" aria-hidden="true" title="Dotknij wykresu, aby wybrać dzień" style="--days:${days.length}">
-        ${days.map((day,i) => `<span class="${i===selected?'is-active':''}" style="--height:${day[activityMetric]/ceiling*100}%;--i:${i}"></span>`).join('')}
+        ${days.map((day,i) => `<span data-bar-day="${day.key}" class="${i===selected?'is-active':''}" style="--height:${day[activityMetric]/ceiling*100}%;--i:${i}"></span>`).join('')}
       </div>
       <span></span><div class="analytics-dates">${labels.map(day=>`<span>${activityDate(day.date)}</span>`).join('')}</div>
     </div>
@@ -380,7 +381,21 @@ function planList(p){return `<div class="exercise-rows">${p.ex.map((id,i)=>`<div
 function editPlan(){openPlanEditor(store.selectedPlan)}
 function savePlanEdit(){savePlanEditor()}
 function resetReadyPlan(){const p=PLANS.find(x=>x.id===store.selectedPlan);if(!p||!DEFAULT_PLAN_EX[p.id])return toast('To plan własny');p.ex=[...DEFAULT_PLAN_EX[p.id]];delete store.planEdits[p.id];save();closeModal();render();toast('Przywrócono gotowy plan')}
-function sessionDetail(sessionId){const s=store.sessions.find(x=>String(x.id)===String(sessionId));if(!s)return;openModal(`<p class="eyebrow">HISTORIA TRENINGU</p><h2>${esc(planBy(s.plan).name)}</h2><p>${new Date(s.date).toLocaleString('pl-PL')} · ${s.duration} min</p><div class="session-detail">${(s.sets||[]).map((x,i)=>`<div class="detail-row"><span>${i+1}. ${esc(EX[x.exercise]?.name||x.exercise)}</span><strong>${fmt(x.weight)} kg × ${x.reps}</strong></div>`).join('')}</div><div class="modal-row"><button class="primary-btn" data-close-modal>Zamknij</button></div>`)}
+function sessionDetail(sessionId,row){const s=store.sessions.find(x=>String(x.id)===String(sessionId));if(!s)return;
+  const title = row?.querySelector('strong');
+  const transition = window.gymtrackSessionTransition;
+  const animate = title && transition && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const titleId = 'session-' + sessionId;
+  const show = () => {
+    openModal(`<p class="eyebrow">HISTORIA TRENINGU</p><h2 data-flip-id="${esc(titleId)}">${esc(planBy(s.plan).name)}</h2><p>${new Date(s.date).toLocaleString('pl-PL')} · ${s.duration} min</p><div class="session-detail">${(s.sets||[]).map((x,i)=>`<div class="detail-row"><span>${i+1}. ${esc(EX[x.exercise]?.name||x.exercise)}</span><strong>${fmt(x.weight)} kg × ${x.reps}</strong></div>`).join('')}</div><div class="modal-row"><button class="primary-btn" data-close-modal>Zamknij</button></div>`);
+    return $('modal-title');
+  };
+  if (animate) {
+    title.dataset.flipId = titleId;
+    transition(title,show);
+    delete title.dataset.flipId;
+  } else show();
+}
 function lastSessions(n=5){return [...store.sessions].reverse().slice(0,n).map(s=>`<button class="history-line" data-session="${esc(s.id)}"><div><strong>${esc(planBy(s.plan).name)}</strong><small>${new Date(s.date).toLocaleDateString('pl-PL',{day:'numeric',month:'short'})} · ${(s.sets||[]).length} serii</small></div><span>↗</span></button>`).join('')||`<p class="empty-text">Jeszcze brak ukończonych treningów.</p>`}
 function repsChart(id){const sessions=store.sessions.map(s=>({date:s.date,sets:(s.sets||[]).filter(x=>x.exercise===id)})).filter(s=>s.sets.length);const values=sessions.map(s=>({date:s.date,value:Math.max(...s.sets.map(x=>Number(x.reps)||0))}));return linePlot(values,'powt.')}
 function linePlot(data,unit){if(!data.length)return `<div class="chart-empty">Wykres pojawi się po pierwszym zapisanym treningu.</div>`;const w=350,h=142,pad=18;const values=data.map(x=>x.value),min=Math.max(0,Math.min(...values)-3),max=Math.max(...values)+3;const pts=data.map((r,i)=>({x:pad+(w-pad*2)*(data.length===1?.5:i/(data.length-1)),y:12+(h-35)*(1-(r.value-min)/(max-min||1)),v:r.value}));const path=pts.map((p,i)=>`${i?'L':'M'}${p.x} ${p.y}`).join(' ');return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Wykres ${unit}"><defs><linearGradient id="fadeLine" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f5f5f5" stop-opacity=".30"/><stop offset="1" stop-color="#f5f5f5" stop-opacity="0"/></linearGradient></defs><path d="${path} L${pts.at(-1).x} ${h-8} L${pts[0].x} ${h-8} Z" fill="url(#fadeLine)"/><path d="${path}" fill="none" stroke="#f5f5f5" stroke-width="2.5" stroke-linecap="round"/>${pts.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="3.5" fill="#f5f5f5"/>`).join('')}</svg>`}
@@ -570,6 +585,19 @@ document.addEventListener('input', event => {
   document.querySelectorAll('.analytics-bars > span').forEach((bar,i) => bar.classList.toggle('is-active', i === index));
 });
 function handleClick(e){ const btn=e.target.closest('button'); if(!btn) return;
+  if (btn.hasAttribute('data-recap-progress') && completedWorkout) {
+    activityDay = dateKey(completedWorkout.date);
+    activityMetric = 'volume';
+    navTo('progress');
+    const reading = $('activity-reading');
+    if (reading) {
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      reading.focus({preventScroll:true});
+      reading.scrollIntoView({block:'center',behavior:reduced?'instant':'smooth'});
+      reading.closest('.analytics-panel').classList.add('from-recap');
+    }
+    return;
+  }
   if (btn.dataset.exerciseMetric) {
     exerciseMetric = btn.dataset.exerciseMetric;
     const panel = btn.closest('.tile');
@@ -583,7 +611,22 @@ function handleClick(e){ const btn=e.target.closest('button'); if(!btn) return;
     const selector = btn.dataset.activityRange
       ? '[data-activity-range="' + activityRange + '"]'
       : '[data-activity-metric="' + activityMetric + '"]';
-    document.querySelector('.analytics-panel').outerHTML = activityPanel();
+    const panel = document.querySelector('.analytics-panel');
+    const previous = new Map([...panel.querySelectorAll('[data-bar-day]')].map(bar => [bar.dataset.barDay,bar.getBoundingClientRect()]));
+    const next = document.createElement('template');
+    next.innerHTML = activityPanel();
+    panel.replaceChildren(...next.content.firstElementChild.children);
+    panel.classList.add('chart-updated');
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      panel.querySelectorAll('[data-bar-day]').forEach(bar => {
+        const before = previous.get(bar.dataset.barDay);
+        const after = bar.getBoundingClientRect();
+        bar.animate([
+          {transform:`translateX(${before ? before.x-after.x : 0}px) scaleY(${before ? before.height/after.height : .1})`,opacity:before?1:.35},
+          {transform:'translateX(0) scaleY(1)',opacity:1}
+        ],{duration:260,easing:'cubic-bezier(.16,.76,.25,1)'});
+      });
+    }
     const exercisePanel = document.querySelector('.exercise-volume');
     if (exercisePanel) exercisePanel.remove();
     document.querySelector('.consistency-panel').insertAdjacentHTML('afterend',exerciseVolumePanel());
@@ -603,7 +646,7 @@ function handleClick(e){ const btn=e.target.closest('button'); if(!btn) return;
  if(btn.dataset.achPage){const stats=achievementStats(),length=ACHIEVEMENTS.filter(a=>(achievementCategory==='all'||a.category===achievementCategory)&&(achievementStatus==='all'||(achievementStatus==='unlocked'?stats[a.category]>=a.target:stats[a.category]<a.target))).length;const max=Math.max(0,Math.ceil(length/25)-1);achievementPage=Math.min(max,Math.max(0,achievementPage+(btn.dataset.achPage==='next'?1:-1)));return render();} if(btn.dataset.nav) return navTo(btn.dataset.nav); if(btn.dataset.plan) return selectHomePlan(btn.dataset.plan); if(btn.dataset.start) return startWorkout(btn.dataset.start); if(btn.dataset.day){ selectedDay=btn.dataset.day; return render(); } if(btn.dataset.month){ month.setMonth(month.getMonth()+Number(btn.dataset.month)); selectedDay=dateKey(new Date(month.getFullYear(), month.getMonth(), 1)); return render(); } if(btn.dataset.pose!==undefined){ pose=Number(btn.dataset.pose); return render(); } if(btn.dataset.adjust) return adjustWeight(btn.dataset.adjust); if(btn.dataset.saveWeight) return saveWeight(btn.dataset.saveWeight); if(btn.dataset.add) return addSet(btn.dataset.add); if(btn.dataset.undo) return undoSet(btn.dataset.undo); if(btn.dataset.prevEx!==undefined || btn.hasAttribute('data-prev-ex')){ exIndex=Math.max(0, exIndex-1); store.active.exerciseIndex=exIndex; save(); pose=0; return render(); } if(btn.dataset.nextEx!==undefined || btn.hasAttribute('data-next-ex')){ const p=planBy(store.active.plan); exIndex=Math.min(p.ex.length-1, exIndex+1); store.active.exerciseIndex=exIndex; save(); pose=0; return render(); } if(btn.dataset.timer==='toggle'){ if(timerRunning) timerStop(); else timerStart(timerLeft===0); return; } if(btn.dataset.timer==='reset') return timerReset(); if(btn.dataset.finish!==undefined || btn.hasAttribute('data-finish')) return finishWorkout(); if(btn.dataset.confirmFinish!==undefined) return confirmFinish(); if(btn.dataset.closeModal!==undefined || btn.hasAttribute('data-close-modal')) return closeModal(); if(btn.dataset.confirmWeights) return confirmWeights(btn.dataset.confirmWeights); }
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-back-home')){e.stopImmediatePropagation();navTo('home')}else if(b.hasAttribute('data-change-workout')){e.stopImmediatePropagation();changeWorkoutModal()}else if(b.dataset.changeTo){e.stopImmediatePropagation();confirmChangeWorkout(b.dataset.changeTo)}else if(b.dataset.confirmChange){e.stopImmediatePropagation();performChangeWorkout(b.dataset.confirmChange)}else if(b.hasAttribute('data-save-new-weights')){e.stopImmediatePropagation();saveNewWeights()}},true);
 document.addEventListener('click', handleClick);
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-edit-plan'))editPlan();if(b.hasAttribute('data-save-plan'))savePlanEdit();if(b.hasAttribute('data-reset-plan'))resetReadyPlan();if(b.dataset.session)sessionDetail(b.dataset.session);});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-edit-plan'))editPlan();if(b.hasAttribute('data-save-plan'))savePlanEdit();if(b.hasAttribute('data-reset-plan'))resetReadyPlan();if(b.dataset.session)sessionDetail(b.dataset.session,b);});
 document.addEventListener('change', e=>{ if(e.target.id==='rest-preset'){ const value=e.target.value; if(value==='custom'){ syncRestPreset(); editRestDuration(); } else setRestDuration(Number(value)); } if(e.target.id==='chart-exercise'){ chartExercise=e.target.value; render(); } if(e.target.id==='achievement-category'){ achievementCategory=e.target.value;achievementPage=0;render(); } if(e.target.id==='achievement-status'){ achievementStatus=e.target.value;achievementPage=0;render(); } });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeModal(); });
 $('modal-layer').addEventListener('click',e=>{if(e.target.hasAttribute('data-close-modal'))closeModal()});

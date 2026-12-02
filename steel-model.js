@@ -133,12 +133,14 @@
         continue;
       }
       const start=performance.now();
-      const duration=580;
+      const recap=canvas.closest('.session-recap');
+      const duration=recap ? 820 : 580;
       function frame(now){
         if(!canvas.isConnected || canvas.closest('[hidden]'))return;
         const progress=Math.min(1,(now-start)/duration);
         const eased=1-Math.pow(1-progress,3);
-        draw(canvas,.72+(1-eased)*1.15,-.36+(1-eased)*.27);
+        const settle = recap && progress>.72 ? Math.sin((progress-.72)/.28*Math.PI)*.055 : 0;
+        draw(canvas,.72+(1-eased)*(recap?1.95:1.15)-settle,-.36+(1-eased)*.27);
         if(progress<1&&!reduced.matches)requestAnimationFrame(frame);
       }
       requestAnimationFrame(frame);
@@ -169,7 +171,7 @@
     function spin(now){
       if(launch.hidden)return;
       const elapsed=Math.min(1,(now-start)/780);
-      draw(model,2.1-1.38*(1-Math.pow(1-elapsed,3)),-.36);
+      draw(model,.72+(1-elapsed)**3*1.38,-.36);
       if(elapsed<1&&!reduced.matches)requestAnimationFrame(spin);
     }
     requestAnimationFrame(spin);

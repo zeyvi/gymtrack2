@@ -3,7 +3,7 @@
   "short_name": "GymTrack",
   "display": "standalone",
   "start_url": "./index.html",
-  "background_color": "#0d0d0d",
-  "theme_color": "#0d0d0d",
+  "background_color": "#101112",
+  "theme_color": "#101112",
   "icons": []
 }
