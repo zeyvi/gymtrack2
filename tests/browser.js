@@ -89,6 +89,12 @@ async page => {
   await page.keyboard.press('Enter');
   assert((await data()).active.sets[0].weight === 40.5, 'Series was lost or decimal was rounded');
   await page.locator('#set-confirmation').filter({hasText:'Seria 1 zapisana'}).waitFor();
+  const progressbar = page.locator('.workout-progress[role="progressbar"]');
+  const seriesSummary = await page.locator('.workout-progress-label span:last-child').textContent();
+  const plannedSeries = Number(seriesSummary.match(/1 z (\d+) serii/)?.[1]);
+  assert(Number.isInteger(plannedSeries) && plannedSeries > 0, 'Workout progress summary has no planned-set count');
+  assert(await progressbar.getAttribute('aria-valuemin') === '0' && await progressbar.getAttribute('aria-valuemax') === '100', 'Workout progressbar has invalid bounds');
+  assert(await progressbar.getAttribute('aria-valuenow') === String(Math.round(100 / plannedSeries)), 'Workout progressbar did not announce the saved set');
   assert(await page.locator('#workout-set-log li').count() === 1, 'Saved series not appended');
   assert(await reps.inputValue() === '8', 'Saving reset the next series input');
   assert(await saveButton.evaluate((el, top) => el === document.activeElement && Math.abs(el.getBoundingClientRect().top + scrollY - top) < 1, top), 'Save changed focus or layout');
@@ -184,6 +190,34 @@ async page => {
   assert(await page.locator('.chart-heading strong').textContent() === '100 kg', 'Latest exercise weight is not chronological');
   await button('Objętość ćwiczenia').click();
   assert(await page.getByRole('img',{name:'Objętość ćwiczenia w kolejnych sesjach'}).isVisible(), 'Exercise volume chart unavailable');
+
+  await page.setViewportSize({width:390,height:844});
+  const navButtons = page.locator('#mobile-nav .nav-btn');
+  for (let i=0; i<await navButtons.count(); i++) {
+    const box = await navButtons.nth(i).boundingBox();
+    assert(box && box.width >= 44 && box.height >= 44, `Bottom navigation item ${i+1} is smaller than a 44px touch target`);
+  }
+  await navButtons.first().focus();
+  await page.keyboard.press('Tab');
+  const keyboardFocus = await page.evaluate(() => {
+    const el = document.activeElement;
+    return {visible:el.matches(':focus-visible'),outlineWidth:parseFloat(getComputedStyle(el).outlineWidth)};
+  });
+  assert(keyboardFocus.visible && keyboardFocus.outlineWidth >= 2, 'Keyboard focus is not visibly outlined on mobile');
+
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await button('Dziennik').click();
+  await page.locator('.screen.motion').waitFor();
+  assert(await page.locator('.screen.motion').evaluate(el => getComputedStyle(el).animationName) === 'none', 'Screen transition ignored reduced motion');
+  await page.evaluate(() => {
+    window.__sessionTransitionCalls = 0;
+    window.gymtrackSessionTransition = () => { window.__sessionTransitionCalls++; };
+  });
+  await page.locator('.history-line').first().click();
+  assert(await page.evaluate(() => window.__sessionTransitionCalls) === 0, 'Journal Flip transition ran with reduced motion enabled');
+  assert(await page.getByRole('dialog').isVisible(), 'Session details did not open with reduced motion enabled');
+  await button('Zamknij').click();
+
   assert(errors.length === 0, errors.join('\n'));
   console.log('Passed: timer, half-kilo controls, weight validation, workout, backup, catalogue, responsive layout');
 }

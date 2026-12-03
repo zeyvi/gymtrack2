@@ -87,8 +87,8 @@ function selectedPlanContent(plan){
   const button = store.active
     ? store.active.plan === plan.id ? 'Wróć do treningu' : 'Zmień na ten trening'
     : 'Rozpocznij trening';
-  return `<p>Wybrany plan</p><h2>${esc(plan.name || 'Brak planu')}</h2>
-    <button class="start-main" data-start="${esc(plan.id)}" ${plan.ex.length ? '' : 'disabled'}>${button} <span aria-hidden="true">→</span></button>`;
+  return `<div class="selected-plan"><p class="today-plan-kicker">Wybrany plan</p><h2>${esc(plan.name || 'Brak planu')}</h2>
+    <button class="start-main" data-start="${esc(plan.id)}" ${plan.ex.length ? '' : 'disabled'}>${button} <span aria-hidden="true">→</span></button></div>`;
 }
 
 function selectHomePlan(id){
@@ -120,15 +120,17 @@ function homeScreen(){
   const days = recentActivity(30);
   const volume = activitySummary(days, 'volume');
   const total = activitySummary(days, 'sets');
+  const date = new Date();
+  const dateLabel = date.toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long'});
   return `<div class="screen motion today-screen">
-<header class="page-heading today-heading"><h1>Dzisiaj</h1></header>
+<header class="page-heading today-heading"><span class="today-kicker">PLAN NA DZIŚ</span><h1>Dzisiaj</h1><time class="today-date" datetime="${date.toISOString().slice(0,10)}">${dateLabel}</time></header>
 <section class="training-hero today-feature" aria-label="Wybrany plan treningowy">
-  <div id="today-plan">${selectedPlanContent(p)}</div>
-  <canvas data-steel-model width="1" height="1" aria-hidden="true"></canvas>
+  <div id="today-plan" class="today-plan-content">${selectedPlanContent(p)}</div>
+  <div class="today-model-wrap" aria-hidden="true"><canvas data-steel-model width="1" height="1"></canvas></div>
 </section>
 <div class="home-grid">
 <section class="tile picker-panel" aria-labelledby="plans-heading">
-  <h2 class="section-title" id="plans-heading">Twoje plany</h2>
+  <div class="panel-head"><h2 class="section-title" id="plans-heading">Wybierz plan</h2><span class="plan-count">${PLANS.length} plany</span></div>
   ${selectedPlanButtons()}
   <details class="plan-preview" id="today-plan-preview"><summary>Ćwiczenia w planie</summary>${planList(p)}</details>
 <details class="plan-management"><summary>Zarządzaj planami</summary>
@@ -140,8 +142,9 @@ function homeScreen(){
   <button class="text-button library-entry" data-library>Biblioteka ćwiczeń <span aria-hidden="true">→</span></button>
 </section>
 <div class="home-activity">
-<div class="metrics"><div class="metric"><span>Treningi</span><strong>${activitySummary(days, 'sessions')}</strong><small>ukończone</small></div><div class="metric"><span>Serie</span><strong>${total}</strong><small>zapisane</small></div><div class="metric"><span>Objętość</span><strong>${fmt(volume)}</strong><small>kg</small></div></div>
-<section class="tile recent-panel"><div class="panel-head"><h2 class="section-title">Ostatnia aktywność</h2><button class="text-button" data-nav="calendar">Otwórz dziennik</button></div>${lastSessions(3)}</section>
+<section class="tile today-activity" aria-label="Podsumowanie ostatnich 30 dni"><div class="today-activity-heading"><div><span class="today-kicker">OSTATNIE 30 DNI</span><h2 class="section-title">Rytm treningów</h2></div><button class="text-button" data-nav="progress">Zobacz statystyki <span aria-hidden="true">→</span></button></div>
+<div class="metrics"><div class="metric"><span>Treningi</span><strong>${activitySummary(days, 'sessions')}</strong><small>ukończone</small></div><div class="metric"><span>Serie</span><strong>${total}</strong><small>zapisane</small></div><div class="metric"><span>Objętość</span><strong>${fmt(volume)}</strong><small>kg łącznie</small></div></div></section>
+<section class="tile recent-panel"><div class="panel-head"><h2 class="section-title">Ostatnie sesje</h2><button class="text-button" data-nav="calendar">Cały dziennik <span aria-hidden="true">→</span></button></div>${lastSessions(3)}</section>
 ${consistencyPanel()}
 </div></div>
 <details class="tile backup-panel">
@@ -157,14 +160,14 @@ ${consistencyPanel()}
 function sessionRecap(){
   if(!completedWorkout)return '';
   const session=completedWorkout;
-  return `<section class="tile session-recap">
-    <canvas data-steel-model width="1" height="1" aria-hidden="true"></canvas>
-    <div class="recap-content"><h2 class="section-title">Trening zapisany</h2>
-      <p>${esc(session.planName)}</p>
-      <dl class="recap-stats"><div class="recap-volume"><dt>Objętość</dt><dd>${fmt(volumeOf([session]))} <span>kg</span></dd></div>
-        <div><dt>Serie</dt><dd>${session.sets.length}</dd></div><div><dt>Czas</dt><dd>${session.duration} min</dd></div></dl>
-      <button class="ghost-btn" data-recap-progress>Zobacz progres</button>
+  const when=new Date(session.date);
+  return `<section class="tile session-recap" aria-labelledby="session-recap-title">
+    <div class="recap-scene"><div class="recap-model-wrap" aria-hidden="true"><canvas data-steel-model width="1" height="1"></canvas></div>
+      <div class="recap-result"><h2 class="section-title" id="session-recap-title">Trening zapisany</h2><p>${esc(session.planName)} <span aria-hidden="true">·</span> <time datetime="${when.toISOString()}">${when.toLocaleDateString('pl-PL',{day:'numeric',month:'long'})}</time></p>
+      <dl class="recap-stats"><div class="recap-volume"><dt>Łączna objętość</dt><dd>${fmt(volumeOf([session]))}<span>kg</span></dd></div>
+        <div class="recap-detail"><dt>Serie</dt><dd>${session.sets.length}</dd></div><div class="recap-detail"><dt>Czas</dt><dd>${session.duration}<span> min</span></dd></div></dl></div>
     </div>
+    <button class="ghost-btn recap-progress-action" data-recap-progress>Zobacz progres <span aria-hidden="true">→</span></button>
   </section>`;
 }
 function calendarScreen(){const y=month.getFullYear(),m=month.getMonth(),first=new Date(y,m,1),daysInMonth=new Date(y,m+1,0).getDate(),blanks=(first.getDay()+6)%7;const selected=store.sessions.filter(s=>dateKey(s.date)===selectedDay);const [m0,m1]=monthRange(month),monthSessions=sessionsInPeriod(m0,m1),weekSessions=todayStats().week;const squares=Array.from({length:blanks},()=>`<span class="day empty"></span>`).concat(Array.from({length:daysInMonth},(_,i)=>{const key=dateKey(new Date(y,m,i+1)),hit=store.sessions.some(s=>dateKey(s.date)===key);return `<button class="day ${key===selectedDay?'active':''} ${key===dateKey(new Date())?'today':''} ${hit?'done':''}" data-day="${key}" aria-label="${key}${hit?' — trening':''}">${i+1}</button>`})).join('');return `<div class="screen motion"><div class="page-heading"><h1>Dziennik</h1></div>${sessionRecap()}<div class="calendar-layout"><section class="tile calendar-panel"><div class="calendar-head"><button class="round-arrow" data-month="-1" aria-label="Poprzedni miesiąc">‹</button><h3>${monthLabel(month)}</h3><button class="round-arrow" data-month="1" aria-label="Następny miesiąc">›</button></div><div class="calendar-grid">${['Pn','Wt','Śr','Cz','Pt','So','Nd'].map(s=>`<span class="weekday">${s}</span>`).join('')}${squares}</div><p class="calendar-legend"><span class="legend-dot"></span> Zapisany trening</p></section><div class="calendar-history"><section class="tile"><div class="panel-head"><span>${new Date(selectedDay+'T12:00:00').toLocaleDateString('pl-PL',{day:'numeric',month:'long'})}</span><small>${selected.length} sesji</small></div>${selected.length?selected.map(s=>`<button class="history-line" data-session="${esc(s.id)}"><div><strong>${esc(planBy(s.plan).name)}</strong><small>${(s.sets||[]).length} serii · ${s.duration} min</small></div><span>↗</span></button>`).join(''):'<p class="empty-text">Brak treningów tego dnia.</p>'}</section><section class="tile"><div class="panel-head"><span>Wszystkie sesje</span><small>${store.sessions.length}</small></div>${lastSessions(12)}</section></div></div><div class="metrics metrics-two"><div class="metric"><span>TYDZIEŃ</span><strong>${weekSessions.length}</strong><small>treningów</small></div><div class="metric"><span>MIESIĄC</span><strong>${monthSessions.length}</strong><small>treningów</small></div></div></div>`}
@@ -190,7 +193,46 @@ function previousExerciseView(id){
 function workoutSetRow(set, index, added = false){
   return `<li${added ? ' class="set-added"' : ''}><span>Seria ${index + 1}</span> <strong>${fmt(set.weight)} kg × ${set.reps} powt.</strong></li>`;
 }
-function workoutScreen(){const a=store.active;if(!a)return homeScreen();const p=planBy(a.plan),id=p.ex[exIndex]||p.ex[0],ex=EX[id],done=a.sets.filter(x=>x.exercise===id),completed=a.sets.length;return `<div class="screen motion workout-screen"><div class="training-toolbar"><button class="training-back" data-back-home aria-label="Wróć do ekranu głównego">← <span>Wróć</span></button><button class="training-switch" data-change-workout>↻ Zmień trening</button></div><div class="page-heading workout-heading"><span>${esc(p.name.toUpperCase())} / ${exIndex+1} Z ${p.ex.length}</span><h1>${esc(ex.name)}</h1><p>${esc(ex.group)} · ${ex.sets} × ${ex.min}–${ex.max} powtórzeń</p></div><div class="workout-progress"><div id="workout-progress-fill" style="width:${Math.min(100,completed/(p.ex.reduce((n,x)=>n+EX[x].sets,0))*100)}%"></div></div>${previousExerciseView(id)}<section class="tile workout-editor"><div class="panel-head"><span id="next-set">Seria ${done.length+1}</span><small>Plan: ${ex.sets} serie</small></div><div class="set-fields"><div class="weight-field"><label for="set-weight">Ciężar (kg)</label><input id="set-weight" name="weight" autocomplete="off" required type="number" inputmode="decimal" step="any" min="0" value="${currentWeight(id)}"><div class="weight-actions"><button type="button" data-weight-step="-0.5" aria-label="Odejmij 0,5 kg">−0,5</button><button type="button" data-weight-step="0.5" aria-label="Dodaj 0,5 kg">+0,5</button></div></div><label>Powtórzenia<input id="set-reps" name="reps" autocomplete="off" required type="number" inputmode="numeric" min="1" max="60" value="${ex.min}"></label></div><details class="workout-rir"><summary>Powtórzenia w zapasie (RIR)</summary><label>RIR<input id="set-rir" name="rir" autocomplete="off" required type="number" inputmode="numeric" min="0" max="5" value="2"></label></details><button class="start-main" data-add="${esc(id)}">Zapisz serię</button><p class="set-confirmation" id="set-confirmation" role="status"></p></section><section class="tile rest-panel"><div class="panel-head"><span>Odpoczynek</span><select id="rest-preset" aria-label="Czas przerwy">${[60,90,120,180].map(s=>`<option value="${s}" ${s===timerTotal?'selected':''}>${s}s</option>`).join('')}<option value="custom">Własny czas…</option></select><button class="text-button" data-edit-rest>Ustaw czas</button></div><div class="big-timer" id="timer-value" role="timer" aria-label="Pozostały czas przerwy">01:30</div><div class="button-pair"><button class="ghost-btn" data-timer="toggle" id="timer-toggle">Uruchom stoper</button><button class="ghost-btn" data-timer="reset">Resetuj stoper</button></div></section><section class="tile workout-log"><div class="panel-head"><h2 class="section-title">Zapisane serie</h2><button class="text-button" data-undo="${esc(id)}" ${done.length?'':'disabled'}>Cofnij ostatnią serię</button></div><p id="empty-set-log" ${done.length?'hidden':''}>Brak zapisanych serii</p><ol id="workout-set-log">${done.map((set,index)=>workoutSetRow(set,index)).join('')}</ol></section><details class="tile photo-panel"><summary>Technika ćwiczenia</summary><div class="photo-stage"><img src="${photoSrc(id,pose)}" alt="${esc(ex.name)}" onerror="this.style.display='none';this.parentElement.classList.add('no-img')"><div class="photo-fallback">Brak zdjęcia ćwiczenia</div></div><div class="pose-nav"><button data-pose="0" class="${pose===0?'selected':''}">Pozycja startowa</button><button data-pose="1" class="${pose===1?'selected':''}">Pozycja końcowa</button></div></details><section class="tile tip-panel"><span>✦ PRO TIP</span><p>${esc(ex.tip)}</p><p class="muted-mini">${recommendation(id)}</p></section><div class="between"><button class="ghost-btn" data-prev-ex ${exIndex===0?'disabled':''}>← Poprzednie</button><button class="ghost-btn" data-next-ex ${exIndex===p.ex.length-1?'disabled':''}>Następne →</button></div><button class="finish-btn" data-finish>Zakończ i zapisz trening ↗</button></div>`}
+function workoutScreen(){
+  const a=store.active;
+  if(!a)return homeScreen();
+  const p=planBy(a.plan),id=p.ex[exIndex]||p.ex[0],ex=EX[id];
+  const done=a.sets.filter(x=>x.exercise===id),completed=a.sets.length;
+  const planned=Math.max(1,p.ex.reduce((n,x)=>n+(EX[x]?.sets||0),0));
+  const progress=Math.min(100,Math.round(completed/planned*100));
+  const exerciseNumber=String(exIndex+1).padStart(2,'0');
+  const exerciseTotal=String(p.ex.length).padStart(2,'0');
+  return `<div class="screen motion workout-screen">
+    <div class="training-toolbar"><button class="training-back" data-back-home aria-label="Wróć do ekranu głównego">← <span>Wróć</span></button><button class="training-switch" data-change-workout>↻ Zmień trening</button></div>
+    <header class="page-heading workout-heading">
+      <div class="workout-context"><span class="workout-context-plan">${esc(p.name)}</span><span class="workout-context-step">ĆWICZENIE ${exerciseNumber} / ${exerciseTotal}</span></div>
+      <h1>${esc(ex.name)}</h1><p>${esc(ex.group)} <span aria-hidden="true">·</span> ${ex.min}–${ex.max} powtórzeń</p>
+    </header>
+    <div class="workout-progress-label"><span>Postęp treningu</span><span>${completed} z ${planned} serii</span></div>
+    <div class="workout-progress" role="progressbar" aria-label="Postęp treningu" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}"><div id="workout-progress-fill" style="width:${progress}%"></div></div>
+    <section class="workout-set-focus" aria-label="Przygotuj następną serię">${previousExerciseView(id)}
+      <section class="tile workout-editor" aria-labelledby="next-set">
+        <div class="panel-head"><span id="next-set">Seria ${done.length+1}</span><small>Cel: ${ex.sets} serie · ${ex.min}–${ex.max} powt.</small></div>
+        <div class="set-fields">
+          <div class="weight-field"><label for="set-weight">Ciężar (kg)</label><input id="set-weight" name="weight" autocomplete="off" required type="number" inputmode="decimal" step="any" min="0" value="${currentWeight(id)}"><div class="weight-actions"><button type="button" data-weight-step="-0.5" aria-label="Odejmij 0,5 kg">−0,5</button><button type="button" data-weight-step="0.5" aria-label="Dodaj 0,5 kg">+0,5</button></div></div>
+          <label class="workout-reps">Powtórzenia<input id="set-reps" name="reps" autocomplete="off" required type="number" inputmode="numeric" min="1" max="60" value="${ex.min}"></label>
+        </div>
+        <details class="workout-rir"><summary>Powtórzenia w zapasie (RIR)</summary><label>RIR<input id="set-rir" name="rir" autocomplete="off" required type="number" inputmode="numeric" min="0" max="5" value="2"></label></details>
+        <button class="start-main" data-add="${esc(id)}">Zapisz serię <span aria-hidden="true">✓</span></button><p class="set-confirmation" id="set-confirmation" role="status" aria-live="polite"></p>
+      </section>
+    </section>
+    <section class="tile rest-panel" aria-label="Stoper odpoczynku">
+      <div class="panel-head"><span>Odpoczynek</span><select id="rest-preset" aria-label="Czas przerwy">${[60,90,120,180].map(s=>`<option value="${s}" ${s===timerTotal?'selected':''}>${s}s</option>`).join('')}<option value="custom">Własny czas…</option></select><button class="text-button" data-edit-rest>Ustaw czas</button></div>
+      <div class="big-timer" id="timer-value" role="timer" aria-label="Pozostały czas przerwy">01:30</div>
+      <div class="button-pair"><button class="ghost-btn" data-timer="toggle" id="timer-toggle">Uruchom stoper</button><button class="ghost-btn" data-timer="reset">Resetuj stoper</button></div>
+    </section>
+    <section class="tile workout-log"><div class="panel-head"><h2 class="section-title">Zapisane serie</h2><button class="text-button" data-undo="${esc(id)}" ${done.length?'':'disabled'}>Cofnij ostatnią serię</button></div><p id="empty-set-log" ${done.length?'hidden':''}>Brak zapisanych serii</p><ol id="workout-set-log">${done.map((set,index)=>workoutSetRow(set,index)).join('')}</ol></section>
+    <details class="tile photo-panel"><summary>Technika ćwiczenia</summary><div class="photo-stage"><img src="${photoSrc(id,pose)}" alt="${esc(ex.name)}" onerror="this.style.display='none';this.parentElement.classList.add('no-img')"><div class="photo-fallback">Brak zdjęcia ćwiczenia</div></div><div class="pose-nav"><button data-pose="0" class="${pose===0?'selected':''}">Pozycja startowa</button><button data-pose="1" class="${pose===1?'selected':''}">Pozycja końcowa</button></div></details>
+    <section class="tile tip-panel"><span>✦ PRO TIP</span><p>${esc(ex.tip)}</p><p class="muted-mini">${recommendation(id)}</p></section>
+    <div class="workout-bottom-actions"><button class="ghost-btn" data-prev-ex ${exIndex===0?'disabled':''}>← Poprzednie</button><button class="ghost-btn" data-next-ex ${exIndex===p.ex.length-1?'disabled':''}>Następne →</button></div>
+    <button class="finish-btn" data-finish>Zakończ i zapisz trening ↗</button>
+  </div>`;
+}
 let exerciseMetric = 'weight';
 function chartData(id){
   return store.sessions.flatMap(session => {
@@ -238,7 +280,12 @@ function exerciseTrendPanel(){
   return `<section class="tile exercise-trend"><div class="panel-head"><label for="chart-exercise">Ćwiczenie</label></div><select id="chart-exercise" class="progress-select">${Object.entries(EX).map(([id,e])=>`<option value="${id}" ${id===chartExercise?'selected':''}>${esc(e.name)}</option>`).join('')}</select><div class="analytics-switch exercise-metric-switch" role="group" aria-label="Miara wyniku ćwiczenia">${[['weight','Największy ciężar'],['volume','Objętość ćwiczenia']].map(([key,label])=>`<button data-exercise-metric="${key}" aria-pressed="${exerciseMetric===key}">${label}</button>`).join('')}</div><div class="chart-heading"><span>${exerciseMetric==='volume'?'Objętość ostatniej sesji':'Największy ciężar w ostatniej sesji'}</span><strong>${last?fmt(last.value)+' kg':'—'}</strong></div><div class="chart-wrap">${chartSvg(chartExercise)}</div><div class="chart-caption">${rows.length} sesji · rekord ${pr===null?'—':fmt(pr)+' kg'}</div></section>`;
 }
 function progressScreen(){
-  return `<div class="screen motion"><div class="page-heading progress-hero"><h1>Progres</h1><canvas data-steel-model="dumbbell" width="1" height="1" aria-hidden="true"></canvas></div>${activityPanel()}${consistencyPanel()}${exerciseVolumePanel()}${exerciseTrendPanel()}<section class="tile"><div class="panel-head"><span>Powtórzenia</span><small>Najlepsza seria w sesji</small></div><div class="chart-wrap">${repsChart(chartExercise)}</div></section>${achievementsView()}<section class="tile tip-panel"><span>✦ KIEDY DODAĆ CIĘŻAR?</span><p>${recommendation(chartExercise)}</p></section></div>`
+  return `<div class="screen motion progress-screen"><header class="page-heading progress-hero"><span class="progress-kicker">TRENING / DANE</span><h1>Progres</h1><p>Twoja regularność i objętość w czasie.</p><canvas data-steel-model="dumbbell" width="1" height="1" aria-hidden="true"></canvas></header>
+    <div class="progress-focus">${activityPanel()}</div>
+    <div class="progress-details">${consistencyPanel()}${exerciseVolumePanel()}${exerciseTrendPanel()}
+      <section class="tile reps-trend"><div class="panel-head"><h2 class="section-title">Powtórzenia</h2><small>Najlepsza seria w sesji</small></div><div class="chart-wrap">${repsChart(chartExercise)}</div></section>
+      ${achievementsView()}<section class="tile tip-panel"><span>✦ KIEDY DODAĆ CIĘŻAR?</span><p>${recommendation(chartExercise)}</p></section>
+    </div></div>`
 }
 function isoLocal(d){return dateKey(d)}
 function daysAgo(n){const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-n);return d}
@@ -428,6 +475,22 @@ function startWorkout(planId){ if(!planBy(planId).ex.length)return toast('Dodaj 
  store.active={plan:planId,start:new Date().toISOString(),sets:[]}; exIndex=0; pose=0; save(); navTo('workout'); toast('Trening rozpoczęty'); }
 function confirmWeights(planId){ const inputs = [...document.querySelectorAll('[data-initial-weight]')]; if (!inputs.every(input => input.reportValidity())) return; inputs.forEach(input=>{ store.weights[input.dataset.initialWeight]={weight:Number(input.value)||0,updated:new Date().toISOString()}; }); closeModal(); store.active={plan:planId,start:new Date().toISOString(),sets:[]}; exIndex=0; pose=0; save(); navTo('workout'); toast('Zapisano ciężary i uruchomiono trening'); }
 let modalTrigger;
+function updateScrollFade(element){
+  const overflow=element.scrollHeight>element.clientHeight+1;
+  element.classList.toggle('scroll-fade-overflow',overflow);
+  element.classList.toggle('scroll-fade-top',overflow&&element.scrollTop>1);
+  element.classList.toggle('scroll-fade-bottom',overflow&&element.scrollTop+element.clientHeight<element.scrollHeight-1);
+}
+function prepareScrollFades(dialog){
+  const elements=[dialog,...dialog.querySelectorAll('.edit-checks,.session-detail,.change-plan-list,.editor-exercises,#picker-results')];
+  for(const element of elements){
+    if(!element.dataset.scrollFadeBound){
+      element.addEventListener('scroll',()=>updateScrollFade(element),{passive:true});
+      element.dataset.scrollFadeBound='true';
+    }
+    updateScrollFade(element);
+  }
+}
 function openModal(html){
   const layer = $('modal-layer');
   const dialog = $('modal');
@@ -438,6 +501,7 @@ function openModal(html){
   dialog.tabIndex = -1;
   layer.classList.remove('hidden');
   document.querySelector('.app-shell').inert = true;
+  prepareScrollFades(dialog);
   dialog.focus();
 }
 function closeModal(){
@@ -470,7 +534,11 @@ function updateWorkoutLog(id, message){
   $('next-set').textContent = `Seria ${done + 1}`;
   $('empty-set-log').hidden = done > 0;
   document.querySelector('[data-undo]').disabled = done === 0;
-  $('workout-progress-fill').style.width = `${Math.min(100,store.active.sets.length / planned * 100)}%`;
+  const progress = Math.min(100,store.active.sets.length / Math.max(1,planned) * 100);
+  $('workout-progress-fill').style.width = `${progress}%`;
+  $('workout-progress-fill').parentElement.setAttribute('aria-valuenow',String(Math.round(progress)));
+  const progressLabel = document.querySelector('.workout-progress-label span:last-child');
+  if (progressLabel) progressLabel.textContent = `${store.active.sets.length} z ${planned} serii`;
   $('set-confirmation').textContent = message;
 }
 function addSet(id){
